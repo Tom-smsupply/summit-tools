@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coil weight calculator</title>
-<meta name="claude:search" content="A calculator for estimating the weight, square footage and linear footage of a 20 inch wide steel coil from its inside diameter and wall thickness. Pick 24 or 26 gauge, type two measurements, and see the weight update with a live cross-section drawing of the coil. Also known as a coil footage calculator or steel coil weight estimator.">
+<meta name="claude:search" content="A calculator for estimating the weight, square footage and linear footage of a 20 inch wide steel coil from its inside diameter and wall thickness. Pick 24 or 26 gauge, type two measurements, and see the weight and finished mechanical standing seam square footage update with a live cross-section drawing of the coil. Also known as a coil footage calculator or steel coil weight estimator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -84,6 +84,7 @@ label{display:block;font-weight:700;margin:0 0 6px}
 .stat{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .stat div{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat span{color:var(--mut);font-size:14px}
+.stat span.sm{display:block;font-size:12px;line-height:1.3}
 .pic{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;justify-content:center}
 .pic svg{width:100%;max-width:420px;height:auto}
 .copy{justify-self:start;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;font-weight:700;cursor:pointer}
@@ -95,7 +96,7 @@ label{display:block;font-weight:700;margin:0 0 6px}
     <div class="sub" id="wsub"></div>
   </div>
   <div class="stats">
-    <div class="stat"><div id="sf">—</div><span>square feet</span></div>
+    <div class="stat"><div id="sf">—</div><span class="sm">Mech Standing Seam square feet</span></div>
     <div class="stat"><div id="lf">—</div><span>linear feet</span></div>
     <div class="stat"><div id="od">—</div><span>outside diameter</span></div>
     <div class="stat"><div id="wr">—</div><span>wraps (approx.)</span></div>
@@ -118,15 +119,18 @@ summary{font-weight:700;cursor:pointer;min-height:28px}
 </style>
 <section class="wrap how">
   <h2>How it's worked out</h2>
-  <p>The steel ring's cross-section (π ÷ 4 × (OD² − ID²)) divided by the strip thickness gives the length of steel on the coil. Length × 20 in width gives square feet, and square feet × the gauge's lb per square foot gives the weight.</p>
+  <p>The steel ring's cross-section (π ÷ 4 × (OD² − ID²)) divided by the strip thickness gives the length of steel on the coil. Length × 20 in width gives flat square feet, and flat square feet × the gauge's coil lb per square foot gives the weight.</p>
+  <p>Mech Standing Seam square feet is the finished-panel coverage that coil makes: coil weight ÷ the standing seam lb per square foot (1.00 for 26 ga, 1.30 for 24 ga).</p>
   <p>Results are only as good as the measurements: a loose or telescoped coil, or a tape read off the outer wrap, will read heavy. Measure the build-up straight across one side of the wall.</p>
   <details>
-    <summary>Settings — strip thickness, weight per sq ft, coil width</summary>
+    <summary>Settings — strip thickness, coil and standing seam weight per sq ft, coil width</summary>
     <div class="set">
       <div><label for="t26">26 ga strip thickness</label><div class="inp"><input id="t26" inputmode="decimal"><span>in</span></div></div>
       <div><label for="p26">26 ga weight</label><div class="inp"><input id="p26" inputmode="decimal"><span>lb/ft²</span></div></div>
       <div><label for="t24">24 ga strip thickness</label><div class="inp"><input id="t24" inputmode="decimal"><span>in</span></div></div>
       <div><label for="p24">24 ga weight</label><div class="inp"><input id="p24" inputmode="decimal"><span>lb/ft²</span></div></div>
+      <div><label for="ss26">26 ga mech standing seam</label><div class="inp"><input id="ss26" inputmode="decimal"><span>lb/ft²</span></div></div>
+      <div><label for="ss24">24 ga mech standing seam</label><div class="inp"><input id="ss24" inputmode="decimal"><span>lb/ft²</span></div></div>
       <div><label for="cw">Coil width</label><div class="inp"><input id="cw" inputmode="decimal"><span>in</span></div></div>
     </div>
     <button class="reset" type="button" id="rs">Reset to defaults</button>
@@ -135,7 +139,7 @@ summary{font-weight:700;cursor:pointer;min-height:28px}
 
 <script>
 {
-const DEF={t26:0.0187,p26:0.78,t24:0.0239,p24:1.00,cw:20};
+const DEF={t26:0.0187,p26:0.78,t24:0.0239,p24:1.00,ss26:1.00,ss24:1.30,cw:20};
 const KEY='summit-coil-calc-v1';
 const $=id=>document.getElementById(id);
 let st={g:'26',id:'20',wt:'4',...DEF};
@@ -180,39 +184,39 @@ function draw(ID,OD){
 let last='';
 function calc(){
   const ID=num(st.id), W=num(st.wt);
-  const T=+st['t'+st.g], P=+st['p'+st.g], CW=+st.cw;
+  const T=+st['t'+st.g], P=+st['p'+st.g], SS=+st['ss'+st.g], CW=+st.cw;
   $('eid').textContent=st.id&&isNaN(ID)?'Enter a number, e.g. 20 or 20 1/2':'';
   $('ewt').textContent=st.wt&&isNaN(W)?'Enter a number, e.g. 4 or 4-3/8':'';
   $('wshow').textContent=fmt(CW,CW%1?2:0)+' in';
   $('s26').textContent=fmt(+st.p26,2)+' lb / sq ft';
   $('s24').textContent=fmt(+st.p24,2)+' lb / sq ft';
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===st.g));
-  if(!(ID>0)||!(W>0)||!(T>0)||!(P>0)||!(CW>0)){
+  if(!(ID>0)||!(W>0)||!(T>0)||!(P>0)||!(SS>0)||!(CW>0)){
     ['w','sf','lf','od','wr'].forEach(i=>$(i).textContent='—');$('wsub').textContent='';last='';
     draw(ID>0?ID:20,(ID>0?ID:20)+2*(W>0?W:4));return;
   }
   const OD=ID+2*W;
   const area=Math.PI/4*(OD*OD-ID*ID);
   const lenIn=area/T;
-  const lf=lenIn/12, sf=lenIn*CW/144, wt=sf*P;
+  const lf=lenIn/12, flat=lenIn*CW/144, wt=flat*P, ss=wt/SS;
   $('w').textContent=fmt(wt)+' lb';
   $('wsub').textContent=`${st.g} gauge · ${fmt(wt*0.45359237)} kg`;
-  $('sf').textContent=fmt(sf);
+  $('sf').textContent=fmt(ss);
   $('lf').textContent=fmt(lf);
   $('od').textContent=fmt(OD,2)+'"';
   $('wr').textContent=fmt(W/T);
-  last=`${st.g} ga coil, ${fmt(CW,CW%1?2:0)}" wide — ID ${fmt(ID,2)}", thickness ${fmt(W,2)}": ${fmt(wt)} lb, ${fmt(sf)} sq ft, ${fmt(lf)} linear ft`;
+  last=`${st.g} ga coil, ${fmt(CW,CW%1?2:0)}" wide — ID ${fmt(ID,2)}", thickness ${fmt(W,2)}": ${fmt(wt)} lb, ${fmt(ss)} sq ft mech standing seam, ${fmt(lf)} linear ft of coil`;
   draw(ID,OD);
 }
 
 function fill(){
   $('id').value=st.id;$('wt').value=st.wt;
-  ['t26','p26','t24','p24','cw'].forEach(k=>$(k).value=st[k]);
+  ['t26','p26','t24','p24','ss26','ss24','cw'].forEach(k=>$(k).value=st[k]);
 }
 
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{st.g=b.dataset.g;save();calc()}));
 ['id','wt'].forEach(k=>$(k).addEventListener('input',e=>{st[k]=e.target.value;save();calc()}));
-['t26','p26','t24','p24','cw'].forEach(k=>$(k).addEventListener('input',e=>{const v=num(e.target.value);if(v>0){st[k]=v;save();calc()}}));
+['t26','p26','t24','p24','ss26','ss24','cw'].forEach(k=>$(k).addEventListener('input',e=>{const v=num(e.target.value);if(v>0){st[k]=v;save();calc()}}));
 $('rs').addEventListener('click',()=>{Object.assign(st,DEF);save();fill();calc()});
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('cp').addEventListener('click',async()=>{
